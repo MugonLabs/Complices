@@ -295,7 +295,7 @@ legend{font-size:22px;font-weight:700;margin-bottom:10px;padding:0}
 <details><summary>¿Se puede volver a jugar?</summary><p>Una vez resuelto, el misterio ya no lo es. Pero podéis pasárselo a otra pareja: cada móvil guarda su propia partida.</p></details>
 </div></section>
 
-<footer class="band foot"><div class="in"><p><b>Cómplices</b>, misterios para resolver en pareja.</p><p>Versión de prueba: precios y fechas orientativos.</p></div></footer>
+<footer class="band foot"><div class="in"><p><b>Cómplices</b>, misterios para resolver en pareja. Un juego de <b>Mugon Labs</b>.</p><p>Versión de prueba: precios y fechas orientativos.</p></div></footer>
 </main>
 
 <main id="game" hidden>
@@ -328,14 +328,23 @@ legend{font-size:22px;font-weight:700;margin-bottom:10px;padding:0}
 const C=window.CASOS||[];
 const byId={};C.forEach(c=>{byId[c.id]=c});
 const $=s=>document.querySelector(s);
-const KEY='complices-v1',CODE='VENDIMIA64';
+const KEY='complices-v1',CKEY='complices-t1';
 const RM=!!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches);
 const def=()=>({role:null,open:1,rv:1,who:'A',cur:false,notes:'',sus:{},hints:0,ans:{},done:false});
-let S={u:false,p:{}},K=null,P=null,arm=null;
+let S={k:'',p:{}},K=null,P=null,arm=null;
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
-const load=()=>{try{const d=JSON.parse(localStorage.getItem(KEY)||'null');if(d&&typeof d==='object'&&d.p)S={u:!!d.u,p:d.p}}catch(e){}};
+const load=()=>{try{const d=JSON.parse(localStorage.getItem(KEY)||'null');if(d&&typeof d==='object'&&d.p)S={k:typeof d.k==='string'?d.k:'',p:d.p}}catch(e){}};
 const prog=id=>(S.p[id]=Object.assign(def(),S.p[id]||{}));
-const isOpen=c=>c.free||S.u;
+const isOpen=c=>c.free||!!c.intro;
+/* La Temporada 1 no está en esta página: la entrega el servidor si el código es válido, y se guarda en el móvil para jugar sin conexión. */
+const addSeason=l=>{if(Array.isArray(l))l.forEach(c=>{if(c&&c.id&&c.intro){if(byId[c.id])Object.assign(byId[c.id],c);else{C.push(c);byId[c.id]=c}}})};
+async function getSeason(k){
+const r=await fetch('/api/temporada-1',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({codigo:k})});
+if(r.status===403)return false;
+if(!r.ok)throw new Error(r.status);
+const l=(await r.json()).casos;
+try{localStorage.setItem(CKEY,JSON.stringify(l))}catch(e){}
+addSeason(l);return true}
 const ROLES=[
 {id:'A',l:'A',n:'Detective A',d:'Escena y pruebas: el forense, los objetos y los documentos.'},
 {id:'B',l:'B',n:'Detective B',d:'Testigos: declaraciones, mensajes y lo que nadie quería contar.'},
@@ -407,7 +416,7 @@ const score=(c,pr)=>Math.max(0,QS(c).reduce((s,x)=>s+(pr.ans[x.id]===x.a?x.pt:0)
 function renderCatalog(){
 $('#hero-pic').innerHTML=HERO;
 $('#cat').innerHTML=C.map(c=>{const pr=S.p[c.id],lk=!isOpen(c);
-const st=pr&&pr.done?`<p class="st">Resuelto con ${score(c,pr)} puntos</p>`:pr&&pr.role?`<p class="st">En curso: ronda ${pr.open} de 3</p>`:'';
+const st=lk?'':pr&&pr.done?`<p class="st">Resuelto con ${score(c,pr)} puntos</p>`:pr&&pr.role?`<p class="st">En curso: ronda ${pr.open} de 3</p>`:'';
 const cta=lk?'Desbloquear':pr&&pr.done?'Ver la solución':pr&&pr.role?'Seguir jugando':c.free?'Jugar gratis':'Jugar';
 return `<article class="card${c.free?' feat':''}"><a class="thumb" href="#caso-${c.id}" tabindex="-1" aria-hidden="true">${SC[c.scene]('t'+c.id)}</a><div class="cb"><div class="tags"><span class="tag${c.free?' free':''}">${c.free?'Gratis':'Temporada 1'}</span><span class="meta">${c.mins} min</span><span class="meta">Dificultad ${c.level.toLowerCase()}</span></div><h3>${c.title}</h3><p class="mut">${c.place}</p><p>${c.teaser}</p>${st}<a class="btn${lk?' ghost':''}" href="#caso-${c.id}">${cta}</a></div></article>`}).join('')
 +`<article class="card soon"><div class="cb">${seal()}<span class="tag">Temporada 1</span><h3>Caso 5</h3><p>Llega en enero.</p></div></article>`;
@@ -461,7 +470,7 @@ const Q=QS(K),r=Q.map(x=>({x,ok:P.ans[x.id]===x.a})),pts=score(K,P),won=r[0].ok,
 const rank=pts>=90?'Pareja de leyenda':pts>=70?'Inspectores de primera':pts>=40?'Buen olfato, mala puntería':'El asesino duerme tranquilo';
 const lab=(x,v)=>(x.o.find(o=>o[0]===v)||['','—'])[1];
 const next=C.find(c=>c.id!==K.id&&!(S.p[c.id]&&S.p[c.id].done));
-return `<div class="verdict${won?' win':''}"><p class="sc">${pts}<small> / 100</small></p><h2>${rank}</h2><p>${won?K.win:K.lose(acc)}</p>${P.hints?`<p class="mut">Pistas del comisario: ${P.hints} (−${P.hints*10} puntos).</p>`:''}</div>
+return `<div class="verdict${won?' win':''}"><p class="sc">${pts}<small> / 100</small></p><h2>${rank}</h2><p>${won?K.win:K.lose.replace('{n}',acc.n).replace('{lo}',acc.f?'la':'lo')}</p>${P.hints?`<p class="mut">Pistas del comisario: ${P.hints} (−${P.hints*10} puntos).</p>`:''}</div>
 <h2>Vuestra acusación</h2><ul class="ans">${r.map(y=>`<li><span class="mk ${y.ok?'ok':'ko'}">${y.ok?'✓':'✗'}</span><div><b>${y.x.l}</b> ${lab(y.x,P.ans[y.x.id])}${y.ok?'':`<p>Correcto: <b>${lab(y.x,y.x.a)}</b></p>`}<p>${y.x.x}</p></div></li>`).join('')}</ul>
 <h2>Lo que pasó de verdad</h2><article class="clue truth">${K.truth.map(x=>`<p>${x}</p>`).join('')}<p class="o">¿Y los demás? ${K.others}</p></article>
 <p class="next">${next?`<a class="btn" href="#caso-${next.id}">Siguiente caso: ${next.title}</a> `:''}<a class="btn ghost" href="#casos">Todos los casos</a></p>`;
@@ -523,18 +532,27 @@ const i=e.target;if(!K||!i.matches('#acc input'))return;
 P.ans[i.name]=i.value;arm=null;save();
 const b=$('[data-act=accuse]');if(b){b.disabled=!allAns();b.classList.remove('armed');b.textContent='Acusar'}
 });
-document.addEventListener('submit',e=>{
+document.addEventListener('submit',async e=>{
 const f=e.target;if(f.id!=='code-f'&&f.id!=='lock-f')return;e.preventDefault();
-const inp=f.querySelector('input'),msg=f.querySelector('.msg');
-if(inp.value.trim().toUpperCase().replace(/\s+/g,'')===CODE){S.u=true;save();msg.textContent='Temporada 1 desbloqueada. ¡A investigar!';msg.className='msg ok';if(f.id==='lock-f')route();else renderCatalog()}
-else{msg.textContent='Ese código no es válido.';msg.className='msg ko'}
+const inp=f.querySelector('input'),msg=f.querySelector('.msg'),b=f.querySelector('button'),k=inp.value.trim().toUpperCase().replace(/\s+/g,'');
+const say=(t,c)=>{msg.textContent=t;msg.className='msg '+c};
+if(!k){say('Escribe tu código.','ko');return}
+b.disabled=true;say('Comprobando…','');
+try{
+if(await getSeason(k)){S.k=k;save();say('Temporada 1 desbloqueada. ¡A investigar!','ok');if(f.id==='lock-f')route();else renderCatalog()}
+else say('Ese código no es válido.','ko')
+}catch(x){say('No hemos podido comprobarlo. Mira tu conexión y prueba otra vez.','ko')}
+b.disabled=false;
 });
 $('#notes').addEventListener('input',e=>{if(P){P.notes=e.target.value;save()}});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#lock').hidden){lockClose();location.hash='#casos'}});
 window.addEventListener('hashchange',()=>{route();if(K)scrollTo(0,0)});
-window.claude?.hot?.snapshot?.(()=>S);
-const start=d=>{load();if(d&&d.p)S={u:!!d.u,p:d.p};route()};
-window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+load();
+if(S.k){
+try{addSeason(JSON.parse(localStorage.getItem(CKEY)||'null'))}catch(e){}
+getSeason(S.k).then(()=>{if(!K)route()}).catch(()=>{});
+}
+route();
 }
 </script>
 </body>

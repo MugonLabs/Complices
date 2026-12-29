@@ -1,6 +1,6 @@
 # Cómplices
 
-Misterios para resolver en pareja. Cada jugador abre el caso en su móvil y ve pistas distintas: solo hablando descubren quién lo hizo.
+Misterios para resolver en pareja. Cada jugador abre el caso en su móvil y ve pistas distintas: solo hablando descubren quién lo hizo. Un juego de Mugon Labs.
 
 ## Casos
 
@@ -11,20 +11,30 @@ Misterios para resolver en pareja. Cada jugador abre el caso en su móvil y ve p
 | Nieve sobre el refugio | Valle de Benasque, Huesca | Temporada 1 |
 | Medianoche en el Costa Verde | Tren nocturno, de Oviedo a Santander | Temporada 1 |
 
-## Archivos
+## Qué se publica y qué no
 
-- `index.html`: la web completa (portada, catálogo, precios, preguntas frecuentes) y el motor del juego.
-- `casos.js`: los casos. Cada caso es un objeto con la historia, los sospechosos, las pistas de los detectives A y B por rondas, las preguntas de la acusación y la solución.
+- `public/`: **lo único que se publica**. La web, el motor del juego, el caso gratis y la ficha de los demás.
+- `privado/casos.js`: los casos de pago completos. El servidor solo los entrega con un código válido.
+- `privado/codigos.js`: los códigos, uno por comprador. Para anular uno, borra su línea.
+- `src/worker.js`: el servidor que comprueba los códigos.
+- `wrangler.jsonc`: la configuración de Cloudflare.
 
-## Cómo probarla
+**Este repositorio tiene que seguir siendo privado.** Si se hace público, cualquiera podrá leer los casos de pago y los códigos.
 
-Abre `index.html` en el navegador. No necesita instalar nada ni servidor.
+## Publicar
 
-## Añadir un caso nuevo
+Cloudflare publica solo cada cambio que llega a `main`. Para probarlo en un ordenador: `npm install` y `npx wrangler dev`.
 
-Copia uno de los objetos de `casos.js`, cambia el `id` y el contenido, y elige una ilustración existente en `scene` (`cava`, `teatro`, `refugio` o `tren`).
+## Añadir un caso de pago
+
+1. Copia uno de los objetos de `privado/casos.js`, cambia el `id` y el contenido, y elige una ilustración en `scene` (`cava`, `teatro`, `refugio` o `tren`).
+2. Añade su ficha al final de `public/casos.js`.
+
+Quien ya tenga un código recibe el caso nuevo al abrir la web.
 
 ## Pendiente antes de vender
 
-- Pago real (por ejemplo, Stripe) y comprobación del código de acceso en un servidor: ahora el código se comprueba en el navegador.
+- Cobro, con entrega automática del código.
+- Textos legales.
+- Cuarto caso de la Temporada 1.
 - Sincronizar las rondas entre los dos móviles.
