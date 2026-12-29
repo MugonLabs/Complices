@@ -317,7 +317,7 @@ legend{font-size:22px;font-weight:700;margin-bottom:10px;padding:0}
 
 <div class="lock" id="lock" hidden role="dialog" aria-modal="true" aria-labelledby="lock-h"><div class="lk-box">
 <h2 id="lock-h">Caso de la Temporada 1</h2>
-<p>Este caso forma parte de la Temporada 1. La venta abre el 1 de febrero; si ya tienes un código, introdúcelo aquí.</p>
+<p>Este caso forma parte de la Temporada 1. La venta abre el 1 de febrero<span id="lock-c">; si ya tienes un código, introdúcelo aquí</span>.</p>
 <form class="codef" id="lock-f"><label for="lock-in">Código</label><div class="row"><input id="lock-in" autocomplete="off" spellcheck="false" placeholder="Tu código"><button class="btn">Desbloquear</button></div><p class="msg" aria-live="polite"></p></form>
 <button class="link" data-act="lockclose">Volver a los casos</button>
 </div></div>
@@ -329,6 +329,8 @@ const C=window.CASOS||[];
 const byId={};C.forEach(c=>{byId[c.id]=c});
 const $=s=>document.querySelector(s);
 const KEY='complices-v1',CKEY='complices-t1';
+/* En GitHub no hay servidor que compruebe códigos: allí los casos de pago solo se anuncian. */
+const CODES=!/\.github\.io$/.test(location.hostname);
 const RM=!!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches);
 const def=()=>({role:null,open:1,rv:1,who:'A',cur:false,notes:'',sus:{},hints:0,ans:{},done:false});
 let S={k:'',p:{}},K=null,P=null,arm=null;
@@ -417,7 +419,7 @@ function renderCatalog(){
 $('#hero-pic').innerHTML=HERO;
 $('#cat').innerHTML=C.map(c=>{const pr=S.p[c.id],lk=!isOpen(c);
 const st=lk?'':pr&&pr.done?`<p class="st">Resuelto con ${score(c,pr)} puntos</p>`:pr&&pr.role?`<p class="st">En curso: ronda ${pr.open} de 3</p>`:'';
-const cta=lk?'Desbloquear':pr&&pr.done?'Ver la solución':pr&&pr.role?'Seguir jugando':c.free?'Jugar gratis':'Jugar';
+const cta=lk?(CODES?'Desbloquear':'Desde el 1 de febrero'):pr&&pr.done?'Ver la solución':pr&&pr.role?'Seguir jugando':c.free?'Jugar gratis':'Jugar';
 return `<article class="card${c.free?' feat':''}"><a class="thumb" href="#caso-${c.id}" tabindex="-1" aria-hidden="true">${SC[c.scene]('t'+c.id)}</a><div class="cb"><div class="tags"><span class="tag${c.free?' free':''}">${c.free?'Gratis':'Temporada 1'}</span><span class="meta">${c.mins} min</span><span class="meta">Dificultad ${c.level.toLowerCase()}</span></div><h3>${c.title}</h3><p class="mut">${c.place}</p><p>${c.teaser}</p>${st}<a class="btn${lk?' ghost':''}" href="#caso-${c.id}">${cta}</a></div></article>`}).join('')
 +`<article class="card soon"><div class="cb">${seal()}<span class="tag">Temporada 1</span><h3>Caso 5</h3><p>Llega en enero.</p></div></article>`;
 }
@@ -500,7 +502,7 @@ $('#tabs-in').innerHTML=VIEWS.map(([k,l])=>`<a href="#${k}-${c.id}" aria-current
 document.querySelectorAll('#game .view').forEach(s=>{s.hidden=s.id!=='v-'+v});
 renderGame();save();
 }
-function lockOpen(c){$('#lock-h').textContent=`«${c.title}» es de la Temporada 1`;$('#lock').hidden=false;const i=$('#lock-in');i.value='';$('#lock-f .msg').textContent='';setTimeout(()=>i.focus(),50)}
+function lockOpen(c){$('#lock-h').textContent=`«${c.title}» es de la Temporada 1`;$('#lock').hidden=false;const i=$('#lock-in');if(i){i.value='';$('#lock-f .msg').textContent=''}setTimeout(()=>(CODES?i:$('[data-act=lockclose]')).focus(),50)}
 function lockClose(){$('#lock').hidden=true}
 function route(){
 const h=decodeURIComponent(location.hash.slice(1)),m=h.match(/^(caso|pistas|libreta|acusar)-([a-z]+)$/);
@@ -547,8 +549,9 @@ b.disabled=false;
 $('#notes').addEventListener('input',e=>{if(P){P.notes=e.target.value;save()}});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#lock').hidden){lockClose();location.hash='#casos'}});
 window.addEventListener('hashchange',()=>{route();if(K)scrollTo(0,0)});
+if(!CODES)['#code-f','#lock-f','#lock-c'].forEach(s=>$(s).remove());
 load();
-if(S.k){
+if(CODES&&S.k){
 try{addSeason(JSON.parse(localStorage.getItem(CKEY)||'null'))}catch(e){}
 getSeason(S.k).then(()=>{if(!K)route()}).catch(()=>{});
 }
